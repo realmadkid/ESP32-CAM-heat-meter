@@ -55,7 +55,7 @@ KHM-CM20의 상단 5자리와 하단 3자리를 읽어 **상단 × 1000 + 하단
 - `heat_meter/`: HA OS 로컬 앱. 컨테이너, 보정 화면, 촬영, OCR, MQTT 포함.
 - `firmware/CameraWebServer/`: 기존 Arduino 소스를 복사하여 Wi-Fi 전환·재연결·800×600 기본 해상도 적용.
 - `firmware/CameraWebServer/WiFiSecrets.h`: 직접 생성하는 **로컬 전용 인증정보 파일**. Git과 배포 ZIP에서 제외합니다.
-- `examples/reference-calibration.json`: 제공된 휴대폰 사진(3072×4096)에만 맞는 숫자 좌표. 실제 카메라에는 그대로 적용하지 마세요.
+- `examples/reference-calibration.json`: 샘플로 사용한 휴대폰 사진(3072×4096)에만 맞는 숫자 좌표. 실제 카메라에는 그대로 적용하지 마세요.
 - `examples/options.company.json`: 자동 기록이 꺼진 PC 시험용 설정.
 - `capture.py`: 기존 예제의 단일 촬영 도구.
 - `tests/`: 사진 판독, 0~9 패턴, 밝기 변화, 자리올림, 이상값, LED 복원, MQTT 통신 및 웹 API 시험.
