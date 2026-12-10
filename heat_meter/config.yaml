@@ -1,0 +1,47 @@
+name: "Heat Meter Camera OCR"
+version: "0.2.0"
+slug: "heat_meter_camera"
+description: "KHM-CM20 LCD reader: ESP32-CAM, local or Gemini OCR, MQTT"
+arch:
+  - amd64
+  - aarch64
+startup: application
+boot: auto
+init: false
+ingress: true
+ingress_port: 8099
+panel_icon: mdi:counter
+options:
+  ocr_backend: "local"
+  gemini_api_key: ""
+  gemini_model: "gemini-4-hydrogen"
+  enabled: false
+  camera_url: "http://192.168.0.7"
+  led_intensity: 32
+  interval_seconds: 3600
+  initial_kwh: -1
+  max_kwh_per_hour: 30
+  max_step_kwh: 100
+  meter_id: "khm_cm20_heat"
+  mqtt_host: "core-mosquitto"
+  mqtt_port: 1883
+  mqtt_username: ""
+  mqtt_password: ""
+  mqtt_tls: false
+schema:
+  ocr_backend: "list(local|gemini)"
+  gemini_api_key: password
+  gemini_model: str
+  enabled: bool
+  camera_url: url
+  led_intensity: "int(0,255)"
+  interval_seconds: "int(60,86400)"
+  initial_kwh: "int(-1,99999999)"
+  max_kwh_per_hour: "float(0.1,10000)"
+  max_step_kwh: "int(1,100000)"
+  meter_id: "match(^[a-z0-9_]{1,40}$)"
+  mqtt_host: str
+  mqtt_port: port
+  mqtt_username: str
+  mqtt_password: password
+  mqtt_tls: bool

@@ -1,0 +1,15 @@
+type: picture-elements
+image: /local/heat-meter-comic.png
+elements:
+  - type: state-label
+    entity: sensor.nanbang_yeolryanggye_nujeog_yeolsayongryang
+    style:
+      top: 52.5%
+      left: 50%
+      color: '#283326'
+      font-family: monospace
+      font-size: 14px
+      font-weight: '700'
+      white-space: nowrap
+    tap_action:
+      action: more-info

@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>난방 계량기 Gemini 판독</title>
+<style>
+body{font:16px system-ui;background:#f3f6f7;color:#203139;margin:24px auto;max-width:1000px;padding:0 16px;line-height:1.6}h1{font-size:26px}button{font:inherit;padding:10px 14px;margin:4px;border:1px solid #a8b9bd;border-radius:6px;background:white;cursor:pointer}button.primary{background:#006b65;color:white}button:disabled{opacity:.5;cursor:wait}canvas{display:block;width:100%;touch-action:none}pre{white-space:pre-wrap;background:white;padding:16px;border-radius:8px}#hint{font-weight:600;color:#006b65}#preview{max-width:100%;border:1px solid #a8b9bd}
+</style>
+<h1>난방 계량기 Gemini 판독</h1>
+<p>LCD의 <b>왼쪽 위 → 오른쪽 아래</b>를 차례로 누르세요. 위쪽 큰 숫자 5자리와 아래쪽 작은 숫자 3자리를 모두 포함합니다.</p>
+<button id="capture" class="primary">LED 시험 촬영</button><button id="reload">최근 사진 불러오기</button><button id="reset">영역 다시 선택</button>
+<p id="hint">연결 중…</p><canvas id="canvas"></canvas>
+<button id="save">LCD 영역 저장 (API 호출 없음)</button><button id="read" class="primary">Gemini 시험 판독 (유료 API 1회)</button>
+<p>선택 영역 미리보기 — 저장한 영역의 사진만 Google API로 전송됩니다.</p><canvas id="preview" hidden></canvas>
+<pre id="result">대기 중</pre>
+<p>시험 판독은 HA에 기록하지 않습니다. 반복 촬영으로 실제 숫자와 일치하는지 확인한 뒤 앱 구성에서 enabled를 켜세요. 매 주기 최대 3회 API를 호출하며, 세 값이 일치하고 증가량 검사를 통과해야 기록합니다. 해상도·설치 위치가 바뀌면 영역을 다시 지정하세요.</p>
+<script>
+const $=id=>document.getElementById(id),canvas=$('canvas'),ctx=canvas.getContext('2d');
+let image=new Image(),points=[],saved=null,running=false,busy=false,dirty=false;
+function report(v){$('result').textContent=typeof v==='string'?v:JSON.stringify(v,null,2)}
+function buttons(){for(const id of ['capture','reset','save','read'])$(id).disabled=running||busy;$('reload').disabled=busy}
+async function api(path,body){const r=await fetch(path,{method:body===undefined?'GET':'POST',headers:{'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});const v=await r.json();if(!r.ok)throw Error(v.error||r.statusText);return v}
+async function act(fn){if(busy)return;busy=true;buttons();try{await fn()}catch(e){report(e.message)}finally{busy=false;buttons()}}
+function config(){if(points.length!==2)throw Error('LCD의 왼쪽 위와 오른쪽 아래를 지정하세요.');const [[x1,y1],[x2,y2]]=points;if(x2<=x1||y2<=y1)throw Error('왼쪽 위 → 오른쪽 아래 순서로 선택하세요.');return {image_size:[image.naturalWidth,image.naturalHeight],rect:[x1,y1,x2,y2]}}
+function draw(){if(!image.naturalWidth)return;canvas.width=image.naturalWidth;canvas.height=image.naturalHeight;ctx.drawImage(image,0,0);ctx.strokeStyle='#00ffb3';ctx.fillStyle='#00ffb3';ctx.lineWidth=3;for(const [x,y]of points){ctx.beginPath();ctx.arc(x*canvas.width,y*canvas.height,4,0,Math.PI*2);ctx.fill()}
+$('preview').hidden=true;if(points.length===2){const [[x,y],[u,v]]=points;ctx.strokeRect(x*canvas.width,y*canvas.height,(u-x)*canvas.width,(v-y)*canvas.height);if(u>x&&v>y){const p=$('preview');p.width=Math.round((u-x)*canvas.width);p.height=Math.round((v-y)*canvas.height);p.getContext('2d').drawImage(image,x*canvas.width,y*canvas.height,p.width,p.height,0,0,p.width,p.height);p.hidden=false}}
+$('hint').textContent=running?'자동 기록 중입니다. 영역 수정은 enabled를 끄고 재시작한 후 가능합니다.':points.length===0?'LCD 왼쪽 위를 선택하세요.':points.length===1?'LCD 오른쪽 아래를 선택하세요.':dirty?'선택한 영역을 저장하세요.':'저장된 LCD 영역입니다. 시험 판독할 수 있습니다.'}
+async function load(){await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=()=>reject(Error('먼저 LED 시험 촬영을 실행하세요.'));image.src='latest.jpg?t='+Date.now()});points=[];dirty=false;if(saved&&saved.image_size[0]===image.naturalWidth&&saved.image_size[1]===image.naturalHeight){points=[saved.rect.slice(0,2),saved.rect.slice(2)]}draw()}
+canvas.onclick=e=>{if(busy||running||!image.naturalWidth||points.length===2)return;const r=canvas.getBoundingClientRect();points.push([(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]);dirty=true;draw()};
+$('reset').onclick=()=>{points=[];dirty=true;draw()};
+$('capture').onclick=()=>act(async()=>{report('LED 촬영 중…');await api('api/capture',{});await load();report('촬영 완료')});
+$('reload').onclick=()=>act(load);
+$('save').onclick=()=>act(async()=>{const c=config();report(await api('api/crop',c));saved=c;dirty=false;draw()});
+$('read').onclick=()=>act(async()=>{if(dirty||!saved||points.length!==2)throw Error('현재 사진의 LCD 영역을 먼저 저장하세요.');report('Gemini 판독 중… 최대 40초 정도 걸릴 수 있습니다.');report(await api('api/read',{}))});
+act(async()=>{const s=await api('api/status');saved=s.cloud_crop;running=s.enabled;report(s);try{await load()}catch(e){$('hint').textContent=e.message}});
+</script></html>

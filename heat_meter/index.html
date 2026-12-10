@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>난방 계량기 보정</title>
+<style>
+body{font:16px system-ui;background:#f3f6f7;color:#203139;margin:24px auto;max-width:1100px;padding:0 16px}h1{font-size:26px}button,input{font:inherit}button{padding:10px 14px;margin:4px;border:1px solid #a8b9bd;border-radius:6px;background:white;cursor:pointer}button.primary{background:#006b65;color:white}#viewport{overflow:auto;max-height:65vh;border:1px solid #b7c7cc;background:#18242a}canvas{display:block;touch-action:none}pre{white-space:pre-wrap;background:white;padding:16px;border-radius:8px}#hint{font-weight:600;color:#006b65}details{margin:16px 0}label{display:inline-block;margin:8px} .note{line-height:1.6}
+</style>
+<h1>난방 계량기 보정</h1>
+<p class="note">상단 5자리 → 하단 3자리 순서로 각 숫자의 <b>왼쪽 위 → 오른쪽 위 → 오른쪽 아래 → 왼쪽 아래</b>를 누르세요.
+숫자 1도 8이 표시될 전체 폭을 포함해야 합니다. 네 모서리는 숫자의 선 바깥쪽 끝에 맞춥니다. LCD 테두리나 단위는 제외하세요.</p>
+<button id="capture" class="primary">LED 시험 촬영</button><button id="reload">최근 사진 불러오기</button>
+<button id="undo">마지막 점 취소</button><button id="reset">점 선택 초기화</button>
+<label>확대 <input id="zoom" type="range" min="20" max="250" value="100"> <span id="zoomValue">100%</span></label>
+<p id="hint">사진을 불러오세요.</p><div id="viewport"><canvas id="canvas"></canvas></div>
+<button id="save" class="primary">보정 저장 및 판독 시험</button><button id="read">저장된 보정으로 재판독</button>
+<details><summary>보정 파일 가져오기 / 내보내기</summary><input id="import" type="file" accept="application/json"><button id="export">JSON 내려받기</button></details>
+<pre id="result">연결 중…</pre>
+<p class="note">시험 판독은 HA에 값을 보내지 않습니다. 실제 카메라에서 반복 시험 후 앱 설정의 initial_kwh에 현재 누적 kWh를 입력하고 enabled를 켜세요. 해상도·카메라 위치가 바뀌면 다시 보정해야 합니다.</p>
+<script>
+const $=id=>document.getElementById(id), canvas=$('canvas'), ctx=canvas.getContext('2d');
+let img=new Image(), points=[], saved=null;
+const probes=[[.5,.07],[.88,.27],[.88,.74],[.5,.93],[.12,.74],[.12,.27],[.5,.5]];
+function report(data){$('result').textContent=typeof data==='string'?data:JSON.stringify(data,null,2)}
+async function api(path,body){const res=await fetch(path,{method:body===undefined?'GET':'POST',headers:body===undefined?{}:{'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});const data=await res.json();if(!res.ok)throw Error(data.error||res.statusText);return data}
+async function act(fn){try{await fn()}catch(e){report(e.message)}}
+function config(){if(points.length!==32)throw Error('8자리 모두 네 모서리를 지정하세요.');return {image_size:[img.naturalWidth,img.naturalHeight],digits:Array.from({length:8},(_,i)=>points.slice(i*4,i*4+4))}}
+function draw(){if(!img.naturalWidth)return;canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;const scale=+$('zoom').value/100;canvas.style.width=canvas.width*scale+'px';canvas.style.height=canvas.height*scale+'px';$('zoomValue').textContent=Math.round(scale*100)+'%';ctx.drawImage(img,0,0);ctx.lineWidth=2/scale;ctx.font=(16/scale)+'px sans-serif';
+for(let i=0;i<points.length;i+=4){const q=points.slice(i,i+4);ctx.strokeStyle='#00ffb3';ctx.fillStyle='#00ffb3';ctx.beginPath();q.forEach(([x,y],j)=>j?ctx.lineTo(x*canvas.width,y*canvas.height):ctx.moveTo(x*canvas.width,y*canvas.height));if(q.length===4)ctx.closePath();ctx.stroke();q.forEach(([x,y])=>{ctx.beginPath();ctx.arc(x*canvas.width,y*canvas.height,3/scale,0,2*Math.PI);ctx.fill()});ctx.fillText(String(i/4+1),q[0][0]*canvas.width,q[0][1]*canvas.height-6/scale);
+if(q.length===4){ctx.fillStyle='#ffca55';for(const [u,v]of probes){let x=(1-v)*((1-u)*q[0][0]+u*q[1][0])+v*((1-u)*q[3][0]+u*q[2][0]);let y=(1-v)*((1-u)*q[0][1]+u*q[1][1])+v*((1-u)*q[3][1]+u*q[2][1]);ctx.fillRect(x*canvas.width-2/scale,y*canvas.height-2/scale,4/scale,4/scale)}}}
+const n=Math.floor(points.length/4);$('hint').textContent=points.length===32?'8자리 선택 완료. 노란 점이 각 선의 가운데인지 확인하고 판독을 시험하세요.':`${n<5?'상단':'하단'} ${n<5?n+1:n-4}번째 숫자: ${['왼쪽 위','오른쪽 위','오른쪽 아래','왼쪽 아래'][points.length%4]} 선택`;}
+async function load(){await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=()=>reject(Error('먼저 시험 촬영을 실행하세요.'));img.src='latest.jpg?t='+Date.now()});if(saved&&saved.image_size[0]===img.naturalWidth&&saved.image_size[1]===img.naturalHeight){points=saved.digits.flat()}else{points=[]} $('zoom').value=Math.max(20,Math.min(100,Math.round(100*900/img.naturalWidth)));draw()}
+canvas.onclick=e=>{if(!img.naturalWidth||points.length===32)return;const r=canvas.getBoundingClientRect();points.push([(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]);draw()};
+$('zoom').oninput=draw;$('undo').onclick=()=>{points.pop();draw()};$('reset').onclick=()=>{points=[];draw()};
+$('capture').onclick=()=>act(async()=>{report('LED 촬영 중… 잠시 기다려 주세요.');await api('api/capture',{});await load();report('촬영 완료. 위치가 같으면 기존 보정을 다시 시험할 수 있습니다.')});
+$('reload').onclick=()=>act(load);
+$('save').onclick=()=>act(async()=>{const c=config();report(await api('api/calibration',c));saved=c});
+$('read').onclick=()=>act(async()=>report(await api('api/read',{})));
+$('import').onchange=()=>act(async()=>{const c=JSON.parse(await $('import').files[0].text());if(c.image_size[0]!==img.naturalWidth||c.image_size[1]!==img.naturalHeight)throw Error('사진 해상도가 다릅니다.');if(c.digits.length!==8)throw Error('8자리가 필요합니다.');points=c.digits.flat();draw()});
+$('export').onclick=()=>act(async()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(config(),null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='calibration.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)});
+act(async()=>{const state=await api('api/status');saved=state.calibration;report(state);if(state.enabled){for(const id of ['capture','save','read'])$(id).disabled=true}try{await load()}catch(e){$('hint').textContent=e.message}});
+</script></html>

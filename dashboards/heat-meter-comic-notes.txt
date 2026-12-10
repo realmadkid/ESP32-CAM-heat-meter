@@ -1,0 +1,5 @@
+Generated with built-in image_gen, 2026-12-08.
+Prompt: A landscape 3:2 vintage European ligne-claire comic illustration for a Home Assistant heating meter dashboard. Crisp dark ink, flat restrained colors, ivory paper and sparse hatching. Large centered red oval Korean apartment heat meter with cream faceplate, blank sage green LCD, horizontal brass pipe unions, vertical pipes and valves in a neat utility cupboard. Title: 난방 열량계. No digits, other text, brands, people, watermark, or fake data. Thin comic panel border. The blank LCD allows actual sensor data to be overlaid by Home Assistant.
+Asset: assets/heat-meter-comic.png
+Card: heat-meter-comic-card.yaml
+Install: copy the image to /config/www/heat-meter-comic.png and adjust the sensor entity in the example card.

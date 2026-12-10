@@ -1,0 +1,15 @@
+{
+  "enabled": false,
+  "camera_url": "http://192.168.0.7",
+  "led_intensity": 32,
+  "interval_seconds": 3600,
+  "initial_kwh": -1,
+  "max_kwh_per_hour": 30,
+  "max_step_kwh": 100,
+  "meter_id": "khm_cm20_heat",
+  "mqtt_host": "localhost",
+  "mqtt_port": 1883,
+  "mqtt_username": "",
+  "mqtt_password": "",
+  "mqtt_tls": false
+}
