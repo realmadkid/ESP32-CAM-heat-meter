@@ -119,7 +119,12 @@ Windows 네이티브 루프백 테스트에서는 간헐적인 WinError 10054가
 
 Wi-Fi 인증정보, Gemini API 키, MQTT 비밀번호, 실제 촬영 사진, 운영 데이터, 빌드 결과는 커밋하지 않습니다. 실제 인증정보는 로컬 `WiFiSecrets.h`와 HA 앱 설정에 입력하세요. Gemini 모델 이름은 계정에서 사용 가능한 이미지 입력 지원 모델로 설정해야 하며, API 비용은 구독 요금과 별개일 수 있습니다.
 
-## 출처
+## 기여자 · Contributors
+
+- [realmadkid](https://github.com/realmadkid): 프로젝트 기획, 하드웨어 설치, 실제 계량기 검증 및 운영.
+- OpenAI Codex (AI 개발 보조): 펌웨어·OCR·Home Assistant 연동 구현 지원, 테스트, 문서화 및 대시보드 구성 지원.
+
+## 출처 및 원본 프로젝트
 
 펌웨어는 Espressif Arduino ESP32의 CameraWebServer 예제를 기반으로 수정했습니다. 원본 파일의 저작권 및 라이선스 표기를 유지합니다. 그림은 AI로 생성한 프로젝트용 이미지입니다.
 
